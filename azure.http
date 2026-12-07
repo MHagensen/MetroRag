@@ -1,0 +1,26 @@
+﻿### Search: service stats
+GET {{searchEndpoint}}/servicestats?api-version={{searchApiVersion}}
+api-key: {{searchAdminKey}}
+
+### Chat: simpelt spørgsmål
+# @timeout 60
+POST {{aoaiEndpoint}}/openai/v1/chat/completions
+api-key: {{aoaiKey}}
+Content-Type: application/json
+
+{
+  "model": "gpt-4.1-mini",
+  "messages": [
+    { "role": "user", "content": "Svar med én sætning: hvad er en metro?" }
+  ]
+}
+
+### Embedding: én tekst
+POST {{aoaiEndpoint}}/openai/v1/embeddings
+api-key: {{aoaiKey}}
+Content-Type: application/json
+
+{
+  "model": "text-embedding-3-small",
+  "input": "Må jeg tage cyklen med i metroen?"
+}
