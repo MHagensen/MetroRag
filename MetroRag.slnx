@@ -1,8 +1,10 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/MetroRag.Api/MetroRag.Api.csproj" />
+    <Project Path="src/MetroRag.Core/MetroRag.Core.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/MetroRag.Api.Tests/MetroRag.Api.Tests.csproj" />
+    <Project Path="tests/MetroRag.Core.Tests/MetroRag.Core.Tests.csproj" />
   </Folder>
 </Solution>
