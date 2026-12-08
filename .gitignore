@@ -482,3 +482,4 @@ $RECYCLE.BIN/
 *.swp
 
 http-client.private.env.json
+data/raw/*

@@ -1,0 +1,5 @@
+﻿### Søg i korpusset
+GET http://localhost:5185/search?q=Må jeg tage cyklen med i metroen?
+
+### Noget, der ikke står i korpusset
+GET http://localhost:5185/search?q=Hvad koster en billet til Aarhus?
