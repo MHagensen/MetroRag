@@ -1,6 +1,8 @@
-using System.ClientModel;
 using Azure.AI.OpenAI;
-using CommunityToolkit.VectorData.InMemory;
+using Azure.Core;
+using Azure.Identity;
+using Azure.Search.Documents.Indexes;
+using CommunityToolkit.VectorData.AzureAISearch;
 using MetroRag.Core.Answering;
 using MetroRag.Core.Ingestion;
 using MetroRag.Core.Retrieval;
@@ -15,12 +17,14 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();
 
-// Azure OpenAI-klient. Lazy: oprettes først, når nogen beder om den,
-// så appen kan starte uden nøgle (fx i testene på CI).
+// Én identitet til alle Azure-kald. Lokalt: din az login. I Azure: appens managed identity.
+builder.Services.AddSingleton<TokenCredential>(new DefaultAzureCredential());
+
+// Azure OpenAI, uden nøgle.
 builder.Services.AddSingleton(sp =>
 {
-    var cfg = sp.GetRequiredService<IConfiguration>().GetSection("AzureOpenAI");
-    return new AzureOpenAIClient(new Uri(cfg["Endpoint"]!), new ApiKeyCredential(cfg["ApiKey"]!));
+    var endpoint = sp.GetRequiredService<IConfiguration>()["AzureOpenAI:Endpoint"]!;
+    return new AzureOpenAIClient(new Uri(endpoint), sp.GetRequiredService<TokenCredential>());
 });
 
 builder.Services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(sp =>
@@ -39,10 +43,16 @@ builder.Services.AddSingleton<IChatClient>(sp =>
         .AsIChatClient();
 });
 
-// Vektorstore i hukommelsen. Skiftes til Azure AI Search i blok 5.
-builder.Services.AddSingleton(new InMemoryVectorStore());
+// Vektorstore: Azure AI Search, uden nøgle. Det er den linje, der før var in-memory.
+builder.Services.AddSingleton(sp =>
+{
+    var endpoint = sp.GetRequiredService<IConfiguration>()["AzureAISearch:Endpoint"]!;
+    return new SearchIndexClient(new Uri(endpoint), sp.GetRequiredService<TokenCredential>());
+});
+
 builder.Services.AddSingleton<VectorStoreCollection<string, ChunkRecord>>(sp =>
-    sp.GetRequiredService<InMemoryVectorStore>().GetCollection<string, ChunkRecord>("chunks"));
+    new AzureAISearchVectorStore(sp.GetRequiredService<SearchIndexClient>())
+        .GetCollection<string, ChunkRecord>("chunks"));
 
 // Vores egne klasser fra MetroRag.Core.
 builder.Services.Configure<AnswerOptions>(builder.Configuration.GetSection("Answering"));
