@@ -12,6 +12,9 @@ public sealed class Retriever(
 {
     public async Task<IReadOnlyList<RetrievedChunk>> SearchAsync(string query, int top = 3, CancellationToken ct = default)
     {
+        // Opret samlingen, hvis den ikke findes. En tom samling giver bare ingen træf.
+        await collection.EnsureCollectionExistsAsync(ct);
+
         var vector = await embeddings.GenerateVectorAsync(query, cancellationToken: ct);
 
         var results = new List<RetrievedChunk>();
