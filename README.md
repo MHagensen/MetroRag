@@ -185,3 +185,11 @@ These tests check **our logic**, not answer quality. Whether the model answers *
 - Assigning Azure roles from the CLI requires MFA.
 - `DefaultAzureCredential` couldn't find the Azure CLI from the IDE because the IDE had been started before the CLI was installed and had a stale `PATH`.
 - A test with an empty vector store caught a bug that manual testing never hit, because manual runs always had documents indexed.
+
+---
+
+## License
+
+The code is released under the [MIT License](LICENSE).
+
+The license does not cover the document corpus. The texts in `data/raw/` come from Metroselskabet (m.dk), are not included in this repository, and must be fetched from the sources listed in `data/sources.md`.
