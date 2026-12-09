@@ -60,7 +60,7 @@ public class AskEndpointTests
     {
         await using var factory = new RagApiFactory();   // intet indekseret
 
-        var result = await AskAsync(factory, "Hvad koster en billet til Aarhus?");
+        var result = await AskAsync(factory, "Hvad koster en bil    let til Aarhus?");
 
         Assert.False(result.Answered);
         Assert.Equal(0, factory.Chat.CallCount);
