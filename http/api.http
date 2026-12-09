@@ -3,3 +3,24 @@ GET http://localhost:5185/search?q=Må jeg tage cyklen med i metroen?
 
 ### Noget, der ikke står i korpusset
 GET http://localhost:5185/search?q=Hvad koster en billet til Aarhus?
+
+### Spørgsmål, der står i kilderne
+POST http://localhost:5185/ask
+Content-Type: application/json
+
+{ "question": "Må jeg tage cyklen med i metroen om morgenen?" }
+
+### Spørgsmål, der ikke står i kilderne
+POST http://localhost:5185/ask
+Content-Type: application/json
+
+{ "question": "Hvad koster en billet til Aarhus?" }
+
+### Tomt spørgsmål
+POST http://localhost:5185/ask
+Content-Type: application/json
+
+{ "question": "" }
+
+### API-kontrakten
+GET http://localhost:5185/openapi/v1.json

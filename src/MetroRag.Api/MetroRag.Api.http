@@ -1,6 +1,31 @@
-@MetroRag.Api_HostAddress = http://localhost:5185
+@host = http://localhost:5185
 
-GET {{MetroRag.Api_HostAddress}}/weatherforecast/
-Accept: application/json
+### Health
+GET {{host}}/health
 
-###
+### Søg i korpusset
+GET {{host}}/search?q=Må jeg tage cyklen med i metroen?
+
+### Noget, der ikke står i korpusset
+GET {{host}}/search?q=Hvad koster en billet til Aarhus?
+
+### Spørgsmål, der står i kilderne
+POST {{host}}/ask
+Content-Type: application/json
+
+{ "question": "Må jeg tage cyklen med i metroen om morgenen?" }
+
+### Spørgsmål, der ikke står i kilderne
+POST {{host}}/ask
+Content-Type: application/json
+
+{ "question": "Hvad koster en billet til Aarhus?" }
+
+### Tomt spørgsmål
+POST {{host}}/ask
+Content-Type: application/json
+
+{ "question": "" }
+
+### API-kontrakten
+GET {{host}}/openapi/v1.json

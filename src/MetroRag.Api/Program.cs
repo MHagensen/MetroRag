@@ -1,8 +1,10 @@
 using System.ClientModel;
 using Azure.AI.OpenAI;
 using CommunityToolkit.VectorData.InMemory;
+using MetroRag.Core.Answering;
 using MetroRag.Core.Ingestion;
 using MetroRag.Core.Retrieval;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.VectorData;
 
@@ -21,7 +23,6 @@ builder.Services.AddSingleton(sp =>
     return new AzureOpenAIClient(new Uri(cfg["Endpoint"]!), new ApiKeyCredential(cfg["ApiKey"]!));
 });
 
-// Embedding-generator bygget oven på Azure-klienten.
 builder.Services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(sp =>
 {
     var deployment = sp.GetRequiredService<IConfiguration>()["AzureOpenAI:EmbeddingDeployment"]!;
@@ -30,15 +31,25 @@ builder.Services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(sp 
         .AsIEmbeddingGenerator();
 });
 
+builder.Services.AddSingleton<IChatClient>(sp =>
+{
+    var deployment = sp.GetRequiredService<IConfiguration>()["AzureOpenAI:ChatDeployment"]!;
+    return sp.GetRequiredService<AzureOpenAIClient>()
+        .GetChatClient(deployment)
+        .AsIChatClient();
+});
+
 // Vektorstore i hukommelsen. Skiftes til Azure AI Search i blok 5.
 builder.Services.AddSingleton(new InMemoryVectorStore());
 builder.Services.AddSingleton<VectorStoreCollection<string, ChunkRecord>>(sp =>
     sp.GetRequiredService<InMemoryVectorStore>().GetCollection<string, ChunkRecord>("chunks"));
 
 // Vores egne klasser fra MetroRag.Core.
+builder.Services.Configure<AnswerOptions>(builder.Configuration.GetSection("Answering"));
 builder.Services.AddSingleton(new TextChunker());
 builder.Services.AddSingleton<IngestionService>();
 builder.Services.AddSingleton<Retriever>();
+builder.Services.AddSingleton<AnswerService>();
 
 var app = builder.Build();
 
@@ -55,6 +66,22 @@ app.MapHealthChecks("/health");
 
 app.MapGet("/search", (string q, Retriever retriever, CancellationToken ct) =>
     retriever.SearchAsync(q, top: 3, ct));
+
+app.MapPost("/ask", async Task<Results<Ok<AskResult>, ValidationProblem>> (
+    AskRequest request, AnswerService answers, CancellationToken ct) =>
+{
+    if (string.IsNullOrWhiteSpace(request.Question))
+    {
+        return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+        {
+            ["question"] = ["Spørgsmålet må ikke være tomt."]
+        });
+    }
+
+    return TypedResults.Ok(await answers.AskAsync(request.Question, ct));
+})
+.WithName("Ask")
+.WithSummary("Besvar et spørgsmål ud fra de indekserede dokumenter");
 
 // ---------- Indeksering ved opstart ----------
 // Slås til med Ingestion__OnStartup=true i launchSettings.json (ikke i testene).
@@ -87,6 +114,9 @@ if (ingestOnStartup)
 }
 
 app.Run();
+
+// Request-kontrakten for /ask.
+public sealed record AskRequest(string Question);
 
 // Gør Program synlig for testprojektet (WebApplicationFactory<Program>).
 public partial class Program;
